@@ -45,6 +45,36 @@
       <div class="section-heading"><div><span class="eyebrow">YOUR POSITION</span><h2>Live location</h2></div><button class="btn btn-outline btn-small" id="refreshLocationBtn">Refresh GPS</button></div>
       <div class="map-panel"><div id="map" role="application" aria-label="Map showing your current location"></div><div class="location-details"><div><small>LATITUDE</small><b id="latitude">Not available</b></div><div><small>LONGITUDE</small><b id="longitude">Not available</b></div><div><small>ACCURACY</small><b id="accuracy">—</b></div><a id="mapsLink" class="btn btn-light btn-small disabled" target="_blank" rel="noopener">Open in Maps ↗</a></div></div>
     </section>
+    <section class="section police-section" id="police">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">EMERGENCY SUPPORT</span>
+            <h2>Nearby Police Stations</h2>
+            <p class="section-sub">Find police stations around your current location.</p>
+        </div>
+        <button class="btn btn-primary" id="findPoliceBtn">
+            Find Nearby
+        </button>
+    </div>
+
+    <div class="police-status" id="policeStatus">
+        Enable GPS to discover nearby police stations.
+    </div>
+
+    <div id="policeMap"></div>
+
+    <div class="police-results" id="policeResults">
+        <div class="empty-state">
+            Nearby police stations will appear here.
+        </div>
+    </div>
+
+    <p class="police-note">
+        Station information is sourced from OpenStreetMap.
+        Verify contact details before relying on them in an emergency.
+        For urgent assistance in India, call 112.
+    </p>
+    </section>
 
     <section class="section" id="contacts">
       <div class="section-heading"><div><span class="eyebrow">YOUR CIRCLE OF TRUST</span><h2>Emergency contacts</h2><p class="section-sub">Add people you trust. Contact details stay in this browser on this device.</p></div></div>

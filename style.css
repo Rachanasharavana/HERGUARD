@@ -1,165 +1,403 @@
-/* =================================
-   HERGUARD - READABILITY UPGRADE
-================================= */
+/* ==========================================
+   HERGUARD 2.0 — PREMIUM VISUAL UPGRADE
+   Existing functionality remains unchanged
+========================================== */
 
-/* Clearer text */
+:root {
+    --navy: #171638;
+    --navy2: #242052;
+    --red: #f04462;
+    --muted: #73758e;
+    --bg: #f5f4fc;
+    --line: #e9e6f3;
+    --white: #ffffff;
+    --green: #16b88a;
+    --shadow: 0 15px 45px rgba(39, 29, 91, .09);
+}
+
 body {
-    font-size: 16px;
-    line-height: 1.65;
-    color: #101b35;
+    background:
+        radial-gradient(circle at 5% 5%, #e9e4ff 0, transparent 30%),
+        radial-gradient(circle at 95% 25%, #ffe9ee 0, transparent 25%),
+        #f7f6fc;
+    color: var(--navy);
 }
 
-/* Better contrast for secondary text */
-.hero-copy > p,
-.section-sub,
-.sos-card > p,
-.quick-card small,
-.safety-card small,
-footer p {
-    color: #46536b;
-    font-size: 14px;
-    line-height: 1.7;
+/* NAVIGATION */
+
+.topbar {
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid #eae7f4;
+    box-shadow: 0 5px 25px rgba(35,25,75,.04);
 }
 
-/* More visible headings */
-.hero h1 {
-    line-height: 1.15;
+.brand-mark {
+    background: linear-gradient(135deg,#5143a7,#211d55);
+    border-radius: 14px;
+    box-shadow: 0 7px 18px #5143a733;
 }
 
-.section-heading h2 {
-    font-size: 29px;
-    font-weight: 800;
+/* HERO SECTION */
+
+.hero {
+    padding-top: 85px;
+    padding-bottom: 65px;
 }
 
-/* Improve small labels */
 .eyebrow {
-    font-size: 12px;
-    color: #52617a;
-    letter-spacing: 1.5px;
+    color: #6556ad;
+    font-size: 11px;
+    letter-spacing: 2.5px;
+}
+
+.hero h1 {
+    color: #201d4a;
+    letter-spacing: -2.8px;
+}
+
+.hero h1 em {
+    background: linear-gradient(110deg,#ed4265,#a13f9d);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.hero-copy > p {
+    color: #686982;
+    line-height: 1.9;
+}
+
+/* BUTTONS */
+
+.btn {
+    border-radius: 13px;
+    transition: all .25s ease;
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px #5143a722;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg,#35306f,#6252b3);
+    box-shadow: 0 9px 22px #5143a733;
+}
+
+.btn-light {
+    border: 1px solid #e5e0f2;
+    box-shadow: 0 5px 15px #211d5508;
+}
+
+/* SOS EMERGENCY PANEL */
+
+.sos-card {
+    background: linear-gradient(145deg,#ffffff,#f0edff);
+    border: 1px solid #e7e1fa;
+    border-radius: 30px;
+    padding: 30px;
+    box-shadow: 0 22px 60px rgba(56,43,120,.13);
+    position: relative;
+    overflow: hidden;
+}
+
+.sos-card::before {
+    content: "";
+    position: absolute;
+    width: 190px;
+    height: 190px;
+    background: #f0446210;
+    border-radius: 50%;
+    top: -100px;
+    right: -65px;
+}
+
+.sos-button {
+    background: linear-gradient(145deg,#ff6478,#df234c);
+    border: 10px solid #ffe0e8;
+    box-shadow:
+        0 0 0 8px #f0446210,
+        0 16px 35px #e5394550,
+        inset 0 3px 8px #ffffff55;
+    animation: sosPulse 2.5s infinite;
+}
+
+@keyframes sosPulse {
+    0%,100% {
+        box-shadow: 0 0 0 8px #f0446210,
+                    0 16px 35px #e5394550;
+    }
+    50% {
+        box-shadow: 0 0 0 17px #f0446208,
+                    0 18px 42px #e5394560;
+    }
+}
+
+.sos-button:hover {
+    transform: scale(1.045);
 }
 
 .sos-card-top,
 .sos-foot {
-    font-size: 11px;
+    color: #77728f;
 }
 
-/* Bigger, clearer buttons */
-.btn {
-    min-height: 48px;
-    font-size: 15px;
-    padding: 14px 20px;
+/* QUICK ACCESS CARDS */
+
+.quick-card {
+    border-radius: 19px;
+    border: 1px solid #ebe7f5;
+    box-shadow: 0 8px 25px #30245c08;
+    transition: all .25s ease;
 }
 
-.sos-button {
-    width: 215px;
-    height: 215px;
+.quick-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 32px #30245c15;
+    border-color: #d8cef9;
 }
 
-.sos-button span {
-    font-size: 60px;
+.quick-icon {
+    background: linear-gradient(135deg,#eeeaff,#e4e0ff);
+    color: #5143a7;
+    border-radius: 14px;
 }
 
-/* Better contact form readability */
-.contact-form label {
-    font-size: 14px;
-    font-weight: 800;
+/* SECTION HEADINGS */
+
+.section {
+    padding-top: 42px;
+    padding-bottom: 48px;
 }
 
-.contact-form input {
-    min-height: 50px;
-    font-size: 16px;
-    color: #101b35;
+.section-heading h2 {
+    color: #211e4b;
+    font-size: 29px;
+    letter-spacing: -1px;
 }
 
-.hint {
-    font-size: 12px;
-    color: #52617a;
+.section-sub {
+    color: #77758f;
+    line-height: 1.7;
 }
 
-/* Location information */
+/* MAP AND LOCATION */
+
+.map-panel {
+    border-radius: 22px;
+    padding: 17px;
+    border: 1px solid #e9e4f4;
+    box-shadow: var(--shadow);
+}
+
+#map {
+    border-radius: 16px;
+}
+
+.location-details {
+    background: #f7f5ff;
+    border-radius: 14px;
+    margin-top: 14px;
+    padding: 18px;
+}
+
 .location-details small {
-    font-size: 11px;
-    color: #52617a;
+    color: #77718f;
+    font-size: 9px;
 }
 
 .location-details b {
-    font-size: 14px;
-}
-
-/* Better cards */
-.quick-card b,
-.safety-card b {
-    font-size: 15px;
-}
-
-.quick-card small,
-.safety-card small {
+    color: #28234f;
     font-size: 13px;
 }
 
-/* Better alert history */
+/* CONTACTS */
+
+.contact-form,
+.contact-list-wrap {
+    border-radius: 20px;
+    border: 1px solid #e9e5f3;
+    box-shadow: var(--shadow);
+    padding: 20px;
+}
+
+.contact-form input {
+    border: 1px solid #e3deef;
+    border-radius: 12px;
+    padding: 15px;
+    background: #fbfaff;
+}
+
+.contact-form input:focus {
+    border-color: #7564c4;
+    box-shadow: 0 0 0 4px #7564c41a;
+}
+
+.contact-item {
+    border-radius: 14px;
+    background: #fbfaff;
+    border-color: #eeeaf6;
+    padding: 14px;
+    transition: .2s;
+}
+
+.contact-item:hover {
+    border-color: #cfc5ef;
+    transform: translateX(3px);
+}
+
+.avatar {
+    background: linear-gradient(135deg,#e6e0ff,#fce4ed);
+    color: #5143a7;
+}
+
+/* SAFETY CENTRE */
+
+.safety-card {
+    border-radius: 21px;
+    border: 1px solid #ebe6f5;
+    padding: 23px;
+    box-shadow: 0 8px 25px #30245c08;
+    transition: .25s ease;
+}
+
+.safety-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 35px #30245c15;
+}
+
+.safety-card > span {
+    width: 49px;
+    height: 49px;
+    border-radius: 15px;
+    background: #f1edff;
+    display: grid;
+    place-items: center;
+    color: #6252b3;
+}
+
+.safety-card.emergency {
+    background: linear-gradient(140deg,#fff1f3,#ffffff);
+    border-color: #f6dce3;
+}
+
+.safety-card.emergency > span {
+    background: #ffe0e7;
+    color: #e53958;
+}
+
+/* ALERT HISTORY */
+
 .history-item {
-    font-size: 14px;
+    background: #ffffff;
+    border: 1px solid #ebe7f3;
+    border-radius: 15px;
+    padding: 17px;
+    box-shadow: 0 5px 18px #30245c06;
 }
 
-/* Clear keyboard focus */
-button:focus-visible,
-a:focus-visible,
-input:focus-visible {
-    outline: 3px solid #2563eb;
-    outline-offset: 3px;
+/* FOOTER */
+
+footer {
+    background: #211e49;
+    color: #ffffff;
+    padding-top: 40px;
 }
 
-/* Mobile improvements */
-@media (max-width: 760px) {
-    .shell {
-        padding-left: 18px;
-        padding-right: 18px;
+footer p,
+.disclaimer {
+    color: #c2bfd8;
+}
+
+/* EMERGENCY MODAL */
+
+.modal {
+    border-radius: 25px;
+    box-shadow: 0 30px 100px #100d3440;
+}
+
+.modal-icon {
+    background: #ffe8ed;
+    border-radius: 15px;
+}
+
+/* MOBILE DESIGN */
+
+@media(max-width:760px) {
+
+    .hero {
+        padding-top: 48px;
+        padding-bottom: 35px;
     }
 
     .hero h1 {
-        font-size: 43px;
+        font-size: 46px;
+        line-height: 1.12;
     }
 
-    .hero-copy > p {
-        font-size: 15px;
+    .sos-card {
+        border-radius: 25px;
+        padding: 23px;
+    }
+
+    .quick-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .quick-card {
+        padding: 16px;
+    }
+
+    .section {
+        padding-top: 32px;
+        padding-bottom: 35px;
     }
 
     .section-heading h2 {
         font-size: 25px;
     }
 
-    .quick-card {
-        padding: 17px;
+    .contact-layout {
+        gap: 14px;
     }
 
-    .quick-card b {
-        font-size: 15px;
+    .safety-grid {
+        gap: 13px;
     }
 
-    .quick-card small {
-        font-size: 13px;
+    .safety-card {
+        min-height: 145px;
     }
 
-    .btn {
-        min-height: 50px;
-        font-size: 14px;
+    .bottom-nav {
+        background: rgba(255,255,255,.96);
+        backdrop-filter: blur(18px);
+        border-top: 1px solid #e9e5f3;
+        box-shadow: 0 -8px 25px #30245c10;
     }
 
-    .sos-button {
-        width: 190px;
-        height: 190px;
-    }
-
-    .contact-form input {
-        min-height: 52px;
-    }
-
-    .bottom-nav small {
-        font-size: 11px;
-    }
-
-    .modal p {
-        font-size: 14px;
+    .bottom-nav a.active {
+        color: #e53962;
     }
 }
+
+/* ACCESSIBILITY */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 3px solid #7564c4;
+    outline-offset: 3px;
+}
+
+@media(prefers-reduced-motion:reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+       }

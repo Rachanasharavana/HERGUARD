@@ -191,22 +191,160 @@ async function findNearbyPolice() {
     `;
 
     try {
-        const response = await fetch(
-            "https://overpass-api.de/api/interpreter",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type":
-                        "application/x-www-form-urlencoded"
-                },
-                body: "data=" + encodeURIComponent(query)
-            }
-        );
+      async function findNearbyPolice() {
+    if (!currentPosition) {
+        toast("Please enable GPS location first.");
+        requestLocation();
+        return;
+    }
 
-        if (!response.ok) {
-            throw new Error("Map data service unavailable");
+    if (policeSearchRunning) return;
+
+    policeSearchRunning = true;
+
+    const status = document.getElementById("policeStatus");
+    const results = document.getElementById("policeResults");
+
+    status.textContent = "Searching nearby police stations...";
+    results.innerHTML = "Please wait...";
+
+    const { latitude, longitude } = currentPosition;
+
+    const query = `
+        [out:json][timeout:20];
+        (
+          node["amenity"="police"](around:5000,${latitude},${longitude});
+          way["amenity"="police"](around:5000,${latitude},${longitude});
+          relation["amenity"="police"](around:5000,${latitude},${longitude});
+        );
+        out center tags;
+    `;
+
+    const servers = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter"
+    ];
+
+    try {
+        let data = null;
+        let lastError = null;
+
+        for (const server of servers) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 25000);
+
+            try {
+                const response = await fetch(server, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type":
+                            "application/x-www-form-urlencoded"
+                    },
+                    body: "data=" + encodeURIComponent(query),
+                    signal: controller.signal
+                });
+
+                if (!response.ok) {
+                    throw new Error("Server returned " + response.status);
+                }
+
+                data = await response.json();
+
+                if (data.remark) {
+                    throw new Error(data.remark);
+                }
+
+                break;
+
+            } catch (error) {
+                lastError = error;
+                data = null;
+            } finally {
+                clearTimeout(timer);
+            }
         }
 
+        if (!data) {
+            throw lastError || new Error("All map servers unavailable");
+        }
+
+        const stations = data.elements.map(item => {
+            const lat = item.lat ?? item.center?.lat;
+            const lon = item.lon ?? item.center?.lon;
+
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+                return null;
+            }
+
+            return {
+                name: item.tags?.name || "Unnamed Police Station",
+                phone: item.tags?.phone ||
+                       item.tags?.["contact:phone"] || "",
+                lat,
+                lon,
+                distance: distanceBetween(
+                    latitude, longitude, lat, lon
+                )
+            };
+        }).filter(Boolean);
+
+        stations.sort((a, b) => a.distance - b.distance);
+
+        policeMarkers.clearLayers();
+
+        L.marker([latitude, longitude])
+            .bindPopup("Your current location")
+            .addTo(policeMarkers);
+
+        stations.forEach(station => {
+            L.marker([station.lat, station.lon])
+                .bindPopup(safeText(station.name))
+                .addTo(policeMarkers);
+        });
+
+        policeMap.setView([latitude, longitude], 13);
+
+        if (!stations.length) {
+            status.textContent = "No mapped police stations found within 5 km.";
+            results.innerHTML = "Try searching again later.";
+            return;
+        }
+
+        status.textContent =
+            stations.length + " nearby police station(s) found.";
+
+        results.innerHTML = stations.map(station => {
+            const maps =
+                `https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lon}`;
+
+            const phone = station.phone
+                ? `<a class="police-call" href="tel:${encodeURIComponent(station.phone)}">Call Station</a>`
+                : `<span class="police-no-phone">Phone unavailable</span>`;
+
+            return `
+                <div class="police-card">
+                    <h3>🚔 ${safeText(station.name)}</h3>
+                    <p>${station.distance.toFixed(2)} km away</p>
+                    ${phone}
+                    <a class="police-directions"
+                       href="${maps}"
+                       target="_blank"
+                       rel="noopener">Get Directions ↗</a>
+                </div>
+            `;
+        }).join("");
+
+    } catch (error) {
+        console.error("Police finder error:", error);
+        status.textContent = "Police station search is temporarily unavailable.";
+        results.innerHTML =
+            "Please wait a little and try again. Your GPS map is still available.";
+
+    } finally {
+        policeSearchRunning = false;
+    }
+      }
+        
         const data = await response.json();
 
         const stations = data.elements.map(item => {

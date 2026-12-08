@@ -907,16 +907,198 @@ async function findNearbyPolice() {
         if (!stations.length) {
 
             status.textContent =
-                "No mapped police facilities found within 15 km.";
+               async function findNearbyPolice() {
+
+    if (!currentPosition) {
+        toast("Please enable GPS location first.");
+        requestLocation();
+        return;
+    }
+
+    if (policeSearchRunning) return;
+
+    policeSearchRunning = true;
+
+    const status = document.getElementById("policeStatus");
+    const results = document.getElementById("policeResults");
+
+    status.textContent = "Searching nearby police stations...";
+
+    results.innerHTML =
+        '<div class="empty-state">Connecting to police station map data...</div>';
+
+    const { latitude, longitude } = currentPosition;
+
+    const query = `
+        [out:json][timeout:30];
+        (
+          node["amenity"="police"](around:5000,${latitude},${longitude});
+          way["amenity"="police"](around:5000,${latitude},${longitude});
+          relation["amenity"="police"](around:5000,${latitude},${longitude});
+        );
+        out center tags;
+    `;
+
+    const servers = [
+        "https://ovp.dresel.systems/api-as/interpreter",
+        "https://overpass.private.coffee/api/interpreter",
+        "https://overpass-api.de/api/interpreter"
+    ];
+
+    try {
+
+        let data = null;
+        let lastError = null;
+
+        for (const server of servers) {
+
+            const controller = new AbortController();
+
+            const timer = setTimeout(
+                () => controller.abort(),
+                18000
+            );
+
+            try {
+
+                const url =
+                    server + "?data=" + encodeURIComponent(query);
+
+                const response = await fetch(url, {
+                    method: "GET",
+                    signal: controller.signal
+                });
+
+                if (!response.ok) {
+                    throw new Error(
+                        `${server} returned ${response.status}`
+                    );
+                }
+
+                const result = await response.json();
+
+                if (!Array.isArray(result.elements)) {
+                    throw new Error("Invalid map response.");
+                }
+
+                data = result;
+                break;
+
+            } catch (error) {
+
+                lastError = error;
+
+                console.warn(
+                    "Police data server failed:",
+                    server,
+                    error
+                );
+
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        if (!data) {
+            throw lastError ||
+                new Error("All map servers failed.");
+        }
+
+        const stations = data.elements.map(item => {
+
+            const lat = item.lat ?? item.center?.lat;
+            const lon = item.lon ?? item.center?.lon;
+
+            if (
+                !Number.isFinite(lat) ||
+                !Number.isFinite(lon)
+            ) {
+                return null;
+            }
+
+            const distance = distanceBetween(
+                latitude,
+                longitude,
+                lat,
+                lon
+            );
+
+            if (distance > 5) return null;
+
+            return {
+                name:
+                    item.tags?.name ||
+                    item.tags?.["name:en"] ||
+                    "Unnamed Police Station",
+
+                phone:
+                    item.tags?.phone ||
+                    item.tags?.["contact:phone"] ||
+                    "",
+
+                lat,
+                lon,
+                distance
+            };
+
+        }).filter(Boolean);
+
+        stations.sort(
+            (a, b) => a.distance - b.distance
+        );
+
+        policeMarkers.clearLayers();
+
+        L.marker([latitude, longitude])
+            .bindPopup("Your current location")
+            .addTo(policeMarkers);
+
+        stations.forEach(station => {
+
+            L.marker([station.lat, station.lon])
+                .bindPopup(`
+                    <b>${escapeHtml(station.name)}</b>
+                    <br>
+                    ${station.distance.toFixed(2)} km away
+                `)
+                .addTo(policeMarkers);
+
+        });
+
+        if (stations.length) {
+
+            const points = [
+                [latitude, longitude],
+                ...stations.map(s => [s.lat, s.lon])
+            ];
+
+            policeMap.fitBounds(points, {
+                padding: [25, 25],
+                maxZoom: 15
+            });
+
+        } else {
+
+            policeMap.setView(
+                [latitude, longitude],
+                14
+            );
+
+        }
+
+        if (!stations.length) {
+
+            status.textContent =
+                "No mapped police stations found within 5 km.";
 
             results.innerHTML =
-                '<div class="empty-state">No police stations or outposts were found in the available OpenStreetMap data. This does not mean no police station exists nearby.</div>';
+                '<div class="empty-state">No mapped police stations found in this area. Try again later.</div>';
 
             return;
         }
 
         status.textContent =
-            `${stations.length} mapped police facility/facilities found within 15 km.`;
+            `${stations.length} police station(s) found within 5 km.`;
 
         results.innerHTML = stations.map(station => {
 
@@ -966,14 +1148,14 @@ async function findNearbyPolice() {
             "Police station search temporarily unavailable.";
 
         results.innerHTML =
-            '<div class="empty-state">Could not connect to the public police map data service. Please try again later.</div>';
+            '<div class="empty-state">Unable to connect to the public police station data service. Please try again later.</div>';
 
     } finally {
 
         policeSearchRunning = false;
 
     }
-                          }
+               }
 
 
 /* ==========================================

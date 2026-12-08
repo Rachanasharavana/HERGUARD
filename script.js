@@ -1,12 +1,7 @@
 /* ==========================================
-   HERGUARD - COMPLETE APPLICATION SCRIPT
+   HERGUARD - COMPLETE APPLICATION
    SOS + GPS + CONTACTS + ALERT HISTORY
-   + NEARBY POLICE STATION FINDER
-========================================== */
-
-
-/* ==========================================
-   1. STORAGE AND GLOBAL VARIABLES
+   + NEARBY POLICE STATIONS
 ========================================== */
 
 const STORAGE_CONTACTS = "herguard_contacts_v1";
@@ -30,7 +25,7 @@ let policeSearchRunning = false;
 
 
 /* ==========================================
-   2. GENERAL FUNCTIONS
+   1. STORAGE AND GENERAL FUNCTIONS
 ========================================== */
 
 function readStore(key, fallback) {
@@ -47,7 +42,6 @@ function writeStore(key, value) {
 
 function toast(message) {
     const el = document.getElementById("toast");
-
     el.textContent = message;
     el.classList.add("show");
 
@@ -79,21 +73,17 @@ function validPhone(value) {
 
 
 /* ==========================================
-   3. LIVE LOCATION MAP
+   2. MAIN LOCATION MAP
 ========================================== */
 
 function initMap() {
-
     if (!window.L) {
         document.getElementById("map").innerHTML =
             "Map library could not load. Check your internet connection.";
         return;
     }
 
-    map = L.map("map").setView(
-        [20.5937, 78.9629],
-        5
-    );
+    map = L.map("map").setView([20.5937, 78.9629], 5);
 
     L.tileLayer(
         "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -104,23 +94,15 @@ function initMap() {
     ).addTo(map);
 }
 
-
 function setGpsStatus(text, active = false) {
-
     document.getElementById("gpsStatus").textContent = text;
 
     document.getElementById("gpsDot")
         .classList.toggle("active", active);
 }
 
-
 function updatePosition(position) {
-
-    const {
-        latitude,
-        longitude,
-        accuracy
-    } = position.coords;
+    const { latitude, longitude, accuracy } = position.coords;
 
     currentPosition = {
         latitude,
@@ -152,7 +134,6 @@ function updatePosition(position) {
     );
 
     if (map) {
-
         const point = [latitude, longitude];
 
         map.setView(point, 16);
@@ -177,9 +158,7 @@ function updatePosition(position) {
     }
 }
 
-
 function locationError(error) {
-
     let message = "Location unavailable";
 
     if (error.code === 1) {
@@ -195,13 +174,10 @@ function locationError(error) {
     }
 
     setGpsStatus(message, false);
-
     toast(message + ". Enable location and try again.");
 }
 
-
 function requestLocation() {
-
     if (!("geolocation" in navigator)) {
         toast("This browser does not support GPS location.");
         return;
@@ -225,12 +201,8 @@ function requestLocation() {
     );
 }
 
-
 function startLocationWatch() {
-
-    if (!navigator.geolocation || !window.isSecureContext) {
-        return;
-    }
+    if (!navigator.geolocation || !window.isSecureContext) return;
 
     if (watchId !== null) {
         navigator.geolocation.clearWatch(watchId);
@@ -249,27 +221,23 @@ function startLocationWatch() {
 
 
 /* ==========================================
-   4. EMERGENCY CONTACTS
+   3. EMERGENCY CONTACTS
 ========================================== */
 
 function renderContacts() {
-
     const list = document.getElementById("contactList");
 
     document.getElementById("contactCount").textContent =
         `${contacts.length} saved`;
 
     if (!contacts.length) {
-
         list.innerHTML =
             '<div class="empty-state">No contacts added yet. Add someone you trust.</div>';
-
         return;
     }
 
     list.innerHTML = contacts.map(c => `
         <div class="contact-item">
-
             <div class="avatar">
                 ${escapeHtml(c.name.trim().charAt(0).toUpperCase())}
             </div>
@@ -285,31 +253,24 @@ function renderContacts() {
                 aria-label="Remove ${escapeHtml(c.name)}">
                 Remove
             </button>
-
         </div>
     `).join("");
 
     list.querySelectorAll("[data-remove]").forEach(btn => {
-
         btn.addEventListener("click", () => {
-
             contacts = contacts.filter(
                 c => c.id !== btn.dataset.remove
             );
 
             writeStore(STORAGE_CONTACTS, contacts);
-
             renderContacts();
-
             toast("Contact removed.");
         });
     });
 }
 
-
 document.getElementById("contactForm")
     .addEventListener("submit", e => {
-
         e.preventDefault();
 
         const name =
@@ -329,12 +290,10 @@ document.getElementById("contactForm")
             return;
         }
 
-        const id = window.crypto?.randomUUID
-            ? crypto.randomUUID()
-            : String(Date.now());
-
         contacts.push({
-            id,
+            id: crypto.randomUUID
+                ? crypto.randomUUID()
+                : String(Date.now()),
             name,
             phone
         });
@@ -342,7 +301,6 @@ document.getElementById("contactForm")
         writeStore(STORAGE_CONTACTS, contacts);
 
         e.target.reset();
-
         renderContacts();
 
         toast("Emergency contact saved on this device.");
@@ -350,20 +308,14 @@ document.getElementById("contactForm")
 
 
 /* ==========================================
-   5. SOS EMERGENCY ALERT
+   4. SOS EMERGENCY ALERT
 ========================================== */
 
 function buildMessage() {
-
     const now = new Date().toLocaleString();
 
     if (currentPosition) {
-
-        const {
-            latitude,
-            longitude,
-            accuracy
-        } = currentPosition;
+        const { latitude, longitude, accuracy } = currentPosition;
 
         return `EMERGENCY ALERT from HERGUARD. I may need help. My latest GPS location: https://www.google.com/maps?q=${latitude},${longitude} (accuracy approx. ${Math.round(accuracy)} metres). Location time: ${new Date(currentPosition.timestamp).toLocaleString()}. Alert prepared: ${now}. Please contact me and help if needed.`;
     }
@@ -371,11 +323,8 @@ function buildMessage() {
     return `EMERGENCY ALERT from HERGUARD. I may need help. My GPS location is currently unavailable. Please call me immediately. Alert prepared: ${now}.`;
 }
 
-
 function activateSOS() {
-
     if (!contacts.length) {
-
         toast("Please add at least one trusted contact first.");
 
         document.getElementById("contacts")
@@ -393,7 +342,7 @@ function activateSOS() {
     document.getElementById("alertLocation").textContent =
         currentPosition
             ? `GPS captured: ${currentPosition.latitude.toFixed(6)}, ${currentPosition.longitude.toFixed(6)} • Google Maps link included.`
-            : "No real GPS fix is available yet. The alert will clearly say location unavailable; no coordinates will be invented.";
+            : "No real GPS fix is available yet. Location unavailable; no coordinates invented.";
 
     document.getElementById("modalMessage").textContent =
         `Alert prepared for ${contacts.length} saved contact(s). Choose SMS or WhatsApp below.`;
@@ -416,44 +365,34 @@ function activateSOS() {
     historyItems = historyItems.slice(0, 20);
 
     writeStore(STORAGE_HISTORY, historyItems);
-
     renderHistory();
 }
 
-
 function closeModal() {
-
     document.getElementById("sosModal").classList.remove("show");
 
     document.getElementById("sosModal")
         .setAttribute("aria-hidden", "true");
 }
 
-
 document.getElementById("sosButton")
     .addEventListener("click", activateSOS);
-
 
 document.getElementById("closeModal")
     .addEventListener("click", closeModal);
 
-
 document.getElementById("sosModal")
     .addEventListener("click", e => {
-
-        if (e.target.id === "sosModal") {
-            closeModal();
-        }
+        if (e.target.id === "sosModal") closeModal();
     });
 
 
 /* ==========================================
-   6. SMS SHARING
+   5. SMS SHARING
 ========================================== */
 
 document.getElementById("smsAllBtn")
     .addEventListener("click", () => {
-
         if (!contacts.length) return;
 
         const numbers = contacts.map(c => c.phone).join(",");
@@ -475,12 +414,11 @@ document.getElementById("smsAllBtn")
 
 
 /* ==========================================
-   7. WHATSAPP SHARING
+   6. WHATSAPP SHARING
 ========================================== */
 
 document.getElementById("whatsappBtn")
     .addEventListener("click", () => {
-
         const message = encodeURIComponent(
             pendingMessage || buildMessage()
         );
@@ -491,32 +429,27 @@ document.getElementById("whatsappBtn")
             "noopener"
         );
 
-        toast("WhatsApp share opened. Choose the trusted contact(s) and send.");
+        toast("WhatsApp opened. Choose your trusted contact and send.");
     });
 
 
 /* ==========================================
-   8. ALERT HISTORY
+   7. ALERT HISTORY
 ========================================== */
 
 function renderHistory() {
-
     const el = document.getElementById("historyList");
 
     if (!historyItems.length) {
-
         el.innerHTML =
             '<div class="empty-state">No SOS alerts prepared on this device.</div>';
-
         return;
     }
 
     el.innerHTML = historyItems.map(item => `
         <div class="history-item">
-
             <span>
-                <b>SOS alert prepared</b>
-                <br>
+                <b>SOS alert prepared</b><br>
                 <small>
                     ${escapeHtml(new Date(item.time).toLocaleString())}
                     • ${Number(item.contacts)} contact(s)
@@ -524,19 +457,15 @@ function renderHistory() {
             </span>
 
             <span>${escapeHtml(item.location)}</span>
-
         </div>
     `).join("");
 }
 
-
 document.getElementById("clearHistoryBtn")
     .addEventListener("click", () => {
-
         historyItems = [];
 
         writeStore(STORAGE_HISTORY, historyItems);
-
         renderHistory();
 
         toast("History cleared.");
@@ -544,38 +473,30 @@ document.getElementById("clearHistoryBtn")
 
 
 /* ==========================================
-   9. MAIN NAVIGATION
+   8. NAVIGATION AND GPS BUTTONS
 ========================================== */
 
 document.getElementById("enableLocationBtn")
     .addEventListener("click", () => {
-
         requestLocation();
-
         startLocationWatch();
 
         document.getElementById("location")
             .scrollIntoView({ behavior: "smooth" });
     });
 
-
 document.getElementById("refreshLocationBtn")
     .addEventListener("click", requestLocation);
 
-
 document.getElementById("menuBtn")
     .addEventListener("click", () => {
-
         document.getElementById("contacts")
             .scrollIntoView({ behavior: "smooth" });
     });
 
-
 document.querySelectorAll(".bottom-nav a")
     .forEach(a => {
-
         a.addEventListener("click", () => {
-
             document.querySelectorAll(".bottom-nav a")
                 .forEach(x => x.classList.remove("active"));
 
@@ -585,12 +506,15 @@ document.querySelectorAll(".bottom-nav a")
 
 
 /* ==========================================
-   10. POLICE STATION FINDER
+   9. POLICE STATION MAP
 ========================================== */
 
 function initPoliceMap() {
-
     if (!window.L) return;
+
+    const mapElement = document.getElementById("policeMap");
+
+    if (!mapElement) return;
 
     policeMap = L.map("policeMap").setView(
         [20.5937, 78.9629],
@@ -609,10 +533,11 @@ function initPoliceMap() {
 }
 
 
-/* Calculate distance in kilometres */
+/* ==========================================
+   10. DISTANCE CALCULATION
+========================================== */
 
 function distanceBetween(lat1, lon1, lat2, lon2) {
-
     const R = 6371;
 
     const rad = x => x * Math.PI / 180;
@@ -630,33 +555,15 @@ function distanceBetween(lat1, lon1, lat2, lon2) {
 }
 
 
-/* Safe text for map and result display */
-
-function safeText(value) {
-
-    return String(value || "").replace(
-        /[&<>"']/g,
-        c => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        }[c])
-    );
-}
-
-
-/* Search police stations using real OpenStreetMap data */
+/* ==========================================
+   11. POLICE STATION SEARCH
+========================================== */
 
 async function findNearbyPolice() {
 
     if (!currentPosition) {
-
         toast("Please enable GPS location first.");
-
         requestLocation();
-
         return;
     }
 
@@ -665,50 +572,35 @@ async function findNearbyPolice() {
     policeSearchRunning = true;
 
     const status = document.getElementById("policeStatus");
-
     const results = document.getElementById("policeResults");
 
-    status.textContent =
-        "Searching nearby police stations...";
+    status.textContent = "Searching nearby police stations...";
 
     results.innerHTML =
-        '<div class="empty-state">Searching real map data...</div>';
+        '<div class="empty-state">Connecting to police station map data...</div>';
 
-    const {
-        latitude,
-        longitude
-    } = currentPosition;
-
-
-    /* OpenStreetMap Overpass query */
+    const { latitude, longitude } = currentPosition;
 
     const query = `
-        [out:json][timeout:20];
+        [out:json][timeout:30];
         (
-            node["amenity"="police"](around:5000,${latitude},${longitude});
-            way["amenity"="police"](around:5000,${latitude},${longitude});
-            relation["amenity"="police"](around:5000,${latitude},${longitude});
+          node["amenity"="police"](around:5000,${latitude},${longitude});
+          way["amenity"="police"](around:5000,${latitude},${longitude});
+          relation["amenity"="police"](around:5000,${latitude},${longitude});
         );
         out center tags;
     `;
 
-
-    /* Alternative public data servers */
-
     const servers = [
         "https://overpass-api.de/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter"
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter"
     ];
-
 
     try {
 
         let data = null;
-
         let lastError = null;
-
-
-        /* Try available servers one by one */
 
         for (const server of servers) {
 
@@ -716,44 +608,30 @@ async function findNearbyPolice() {
 
             const timer = setTimeout(
                 () => controller.abort(),
-                25000
+                35000
             );
 
             try {
 
-                const response = await fetch(server, {
+                const url =
+                    server + "?data=" + encodeURIComponent(query);
 
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type":
-                            "application/x-www-form-urlencoded"
-                    },
-
-                    body: "data=" + encodeURIComponent(query),
-
+                const response = await fetch(url, {
+                    method: "GET",
                     signal: controller.signal
                 });
 
-
                 if (!response.ok) {
-
                     throw new Error(
-                        "Server returned " + response.status
+                        `${server} returned ${response.status}`
                     );
                 }
-
 
                 const result = await response.json();
 
-
                 if (!Array.isArray(result.elements)) {
-
-                    throw new Error(
-                        "Invalid OpenStreetMap response"
-                    );
+                    throw new Error("Invalid map response.");
                 }
-
 
                 data = result;
 
@@ -763,34 +641,25 @@ async function findNearbyPolice() {
 
                 lastError = error;
 
-                console.error(
-                    "Police server failed:",
+                console.warn(
+                    "Police data server failed:",
                     server,
                     error
                 );
 
             } finally {
-
                 clearTimeout(timer);
             }
         }
 
-
         if (!data) {
-
-            throw lastError ||
-                new Error("All police map servers failed.");
+            throw lastError || new Error("All map servers failed.");
         }
-
-
-        /* Convert map records into station objects */
 
         const stations = data.elements.map(item => {
 
             const lat = item.lat ?? item.center?.lat;
-
             const lon = item.lon ?? item.center?.lon;
-
 
             if (
                 !Number.isFinite(lat) ||
@@ -799,12 +668,8 @@ async function findNearbyPolice() {
                 return null;
             }
 
-
             return {
-
-                name:
-                    item.tags?.name ||
-                    "Unnamed Police Station",
+                name: item.tags?.name || "Unnamed Police Station",
 
                 phone:
                     item.tags?.phone ||
@@ -812,7 +677,6 @@ async function findNearbyPolice() {
                     "",
 
                 lat,
-
                 lon,
 
                 distance: distanceBetween(
@@ -825,45 +689,26 @@ async function findNearbyPolice() {
 
         }).filter(Boolean);
 
-
-        /* Nearest stations first */
-
         stations.sort(
             (a, b) => a.distance - b.distance
         );
 
-
-        /* Update police map */
-
         policeMarkers.clearLayers();
-
 
         L.marker([latitude, longitude])
             .bindPopup("Your current location")
             .addTo(policeMarkers);
 
-
         stations.forEach(station => {
-
-            L.marker([
-                station.lat,
-                station.lon
-            ])
+            L.marker([station.lat, station.lon])
                 .bindPopup(
-                    `<b>${safeText(station.name)}</b>
+                    `<b>${escapeHtml(station.name)}</b>
                     <br>${station.distance.toFixed(2)} km away`
                 )
                 .addTo(policeMarkers);
         });
 
-
-        policeMap.setView(
-            [latitude, longitude],
-            13
-        );
-
-
-        /* No results */
+        policeMap.setView([latitude, longitude], 13);
 
         if (!stations.length) {
 
@@ -871,101 +716,84 @@ async function findNearbyPolice() {
                 "No mapped police stations found within 5 km.";
 
             results.innerHTML =
-                '<div class="empty-state">No results found within 5 km. Try again later.</div>';
+                '<div class="empty-state">No mapped stations found in this area. Try again later.</div>';
 
             return;
         }
 
-
-        /* Show number of stations */
-
         status.textContent =
             `${stations.length} mapped police station(s) found within 5 km.`;
-
-
-        /* Display station cards */
 
         results.innerHTML = stations.map(station => {
 
             const maps =
                 `https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lon}`;
 
-
             const phoneButton = station.phone
-
                 ? `<a class="police-call"
                      href="tel:${encodeURIComponent(station.phone)}">
                      Call Station
                    </a>`
-
                 : `<span class="police-no-phone">
                      Phone unavailable
                    </span>`;
 
-
             return `
-
                 <div class="police-card">
 
-                    <div>
+                    <h3>🚔 ${escapeHtml(station.name)}</h3>
 
-                        <h3>
-                            🚔 ${safeText(station.name)}
-                        </h3>
+                    <p>
+                        ${station.distance.toFixed(2)} km away
+                    </p>
 
-                        <p>
-                            ${station.distance.toFixed(2)} km away
-                        </p>
+                    ${phoneButton}
 
-                        ${phoneButton}
-
-                        <a
-                            class="police-directions"
-                            href="${maps}"
-                            target="_blank"
-                            rel="noopener">
-
-                            Get Directions ↗
-
-                        </a>
-
-                    </div>
+                    <a
+                        class="police-directions"
+                        href="${maps}"
+                        target="_blank"
+                        rel="noopener">
+                        Get Directions ↗
+                    </a>
 
                 </div>
-
             `;
 
         }).join("");
 
-
     } catch (error) {
 
-        console.error(
-            "Police finder error:",
-            error
-        );
+        console.error("Police Finder Error:", error);
 
         status.textContent =
             "Police station search temporarily unavailable.";
 
         results.innerHTML =
-            '<div class="empty-state">The map-data service could not be reached. Check your internet connection and try again later.</div>';
+            '<div class="empty-state">Unable to connect to the public police station data service. Please try again later.</div>';
 
     } finally {
-
         policeSearchRunning = false;
     }
 }
 
 
-/* Police search button */
+/* ==========================================
+   12. POLICE FINDER BUTTON
+========================================== */
 
-document.getElementById("findPoliceBtn")
-    .addEventListener("click", findNearbyPolice);
+const policeButton = document.getElementById("findPoliceBtn");
+
+if (policeButton) {
+    policeButton.addEventListener(
+        "click",
+        findNearbyPolice
+    );
+}
 
 
 /* ==========================================
-   11. INITIALIZE APPLICATION
+   13. INITIALIZE HERGUARD
 ========================================== */
 
 initMap();
@@ -977,7 +805,7 @@ renderContacts();
 renderHistory();
 
 
-/* Start GPS watch if permission was previously granted */
+/* Resume location tracking if permission exists */
 
 if (
     navigator.permissions &&
@@ -988,12 +816,10 @@ if (
         .query({ name: "geolocation" })
 
         .then(permission => {
-
             if (permission.state === "granted") {
                 startLocationWatch();
             }
-
         })
 
         .catch(() => {});
-          }
+}

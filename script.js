@@ -103,3 +103,208 @@ document.querySelectorAll(".bottom-nav a").forEach(a=>a.addEventListener("click"
 initMap();renderContacts();renderHistory();
 // Try a fresh GPS fix only after the user has previously granted permission; browser may still prompt.
 if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:"geolocation"}).then(p=>{if(p.state==="granted")startLocationWatch()}).catch(()=>{});}
+
+/* ==================================
+   HERGUARD - NEARBY POLICE FINDER
+================================== */
+
+let policeMap = null;
+let policeMarkers = null;
+let policeSearchRunning = false;
+let lastPoliceSearch = 0;
+
+function initPoliceMap() {
+    if (!window.L) return;
+
+    policeMap = L.map("policeMap").setView(
+        [20.5937, 78.9629], 5
+    );
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(policeMap);
+
+    policeMarkers = L.layerGroup().addTo(policeMap);
+}
+
+function distanceBetween(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const rad = x => x * Math.PI / 180;
+
+    const dLat = rad(lat2 - lat1);
+    const dLon = rad(lon2 - lon1);
+
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(rad(lat1)) *
+        Math.cos(rad(lat2)) *
+        Math.sin(dLon / 2) ** 2;
+
+    return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function safeText(value) {
+    return String(value || "").replace(
+        /[&<>"']/g,
+        c => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[c])
+    );
+}
+
+async function findNearbyPolice() {
+    if (!currentPosition) {
+        toast("Please enable GPS location first.");
+        requestLocation();
+        return;
+    }
+
+    if (policeSearchRunning) return;
+
+    policeSearchRunning = true;
+
+    const status = document.getElementById("policeStatus");
+    const results = document.getElementById("policeResults");
+
+    status.textContent = "Searching for nearby police stations...";
+    results.innerHTML =
+        '<div class="empty-state">Searching real map data...</div>';
+
+    const { latitude, longitude } = currentPosition;
+
+    const query = `
+        [out:json][timeout:25];
+        (
+          node["amenity"="police"](around:5000,${latitude},${longitude});
+          way["amenity"="police"](around:5000,${latitude},${longitude});
+          relation["amenity"="police"](around:5000,${latitude},${longitude});
+        );
+        out center tags;
+    `;
+
+    try {
+        const response = await fetch(
+            "https://overpass-api.de/api/interpreter",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type":
+                        "application/x-www-form-urlencoded"
+                },
+                body: "data=" + encodeURIComponent(query)
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Map data service unavailable");
+        }
+
+        const data = await response.json();
+
+        const stations = data.elements.map(item => {
+            const lat = item.lat ?? item.center?.lat;
+            const lon = item.lon ?? item.center?.lon;
+
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+                return null;
+            }
+
+            return {
+                name: item.tags?.name || "Unnamed Police Station",
+                phone: item.tags?.phone ||
+                       item.tags?.["contact:phone"] || "",
+                lat,
+                lon,
+                distance: distanceBetween(
+                    latitude, longitude, lat, lon
+                )
+            };
+        }).filter(Boolean);
+
+        stations.sort((a, b) => a.distance - b.distance);
+
+        policeMarkers.clearLayers();
+
+        const userMarker = L.marker(
+            [latitude, longitude]
+        ).bindPopup("Your current location");
+
+        userMarker.addTo(policeMarkers);
+
+        stations.forEach(station => {
+            L.marker([station.lat, station.lon])
+                .bindPopup(
+                    `<b>${safeText(station.name)}</b>
+                    <br>${station.distance.toFixed(2)} km away`
+                )
+                .addTo(policeMarkers);
+        });
+
+        policeMap.setView([latitude, longitude], 13);
+
+        if (!stations.length) {
+            status.textContent =
+                "No mapped police stations found within 5 km.";
+
+            results.innerHTML =
+                '<div class="empty-state">No results found. Try refreshing or expanding your search later.</div>';
+
+            return;
+        }
+
+        status.textContent =
+            `${stations.length} mapped police station(s) found within 5 km.`;
+
+        results.innerHTML = stations.map(station => {
+            const maps =
+                `https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lon}`;
+
+            const phoneButton = station.phone
+                ? `<a class="police-call" href="tel:${encodeURIComponent(station.phone)}">Call Station</a>`
+                : `<span class="police-no-phone">Phone unavailable</span>`;
+
+            return `
+                <div class="police-card">
+                    <div>
+                        <h3>🚔 ${safeText(station.name)}</h3>
+                        <p>${station.distance.toFixed(2)} km away</p>
+                        ${phoneButton}
+                        <a class="police-directions"
+                           href="${maps}"
+                           target="_blank"
+                           rel="noopener">
+                           Get Directions ↗
+                        </a>
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+        lastPoliceSearch = Date.now();
+
+    } catch (error) {
+        status.textContent =
+            "Unable to retrieve police station data.";
+
+        results.innerHTML =
+            '<div class="empty-state">Please check your internet connection and try again.</div>';
+
+        console.error("Police finder:", error);
+
+    } finally {
+        policeSearchRunning = false;
+    }
+}
+
+document.getElementById("findPoliceBtn")
+    .addEventListener("click", findNearbyPolice);
+
+initPoliceMap();

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101b3f">
+  <meta name="description" content="HERGUARD is a women safety companion with GPS location sharing and emergency contact tools.">
+  <title>HERGUARD | Your Safety Companion</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="HERGUARD home"><span class="brand-mark">H</span><span>HERGUARD<small>YOUR SAFETY COMPANION</small></span></a>
+    <button class="icon-btn" id="menuBtn" aria-label="Toggle menu">☰</button>
+  </header>
+
+  <main class="shell">
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="pulse"></span> SAFETY • SUPPORT • STRENGTH</span>
+        <h1>Your safety.<br><em>Our priority.</em></h1>
+        <p>Help is one tap away. Share your real-time location with the people you trust.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="enableLocationBtn">◎ Enable live location</button>
+          <a class="btn btn-light" href="#contacts">Manage contacts</a>
+        </div>
+        <div class="gps-line"><span class="status-dot" id="gpsDot"></span><span id="gpsStatus">Location not enabled</span></div>
+      </div>
+      <div class="sos-card">
+        <div class="sos-card-top"><span>EMERGENCY ASSISTANCE</span><span class="shield">✦</span></div>
+        <button class="sos-button" id="sosButton" aria-label="Activate SOS emergency alert"><span>SOS</span><small>TAP FOR HELP</small></button>
+        <p>Press only when you need emergency assistance.</p>
+        <div class="sos-foot"><span>● Real GPS only</span><span>● Your contacts</span></div>
+      </div>
+    </section>
+
+    <section class="quick-grid" aria-label="Quick actions">
+      <a class="quick-card" href="#location"><span class="quick-icon">⌖</span><span><b>Live location</b><small>View your GPS position</small></span><span class="arrow">↗</span></a>
+      <a class="quick-card" href="#contacts"><span class="quick-icon">♡</span><span><b>Trusted contacts</b><small>People who can help</small></span><span class="arrow">↗</span></a>
+      <a class="quick-card" href="#safety"><span class="quick-icon">✚</span><span><b>Safety centre</b><small>Quick emergency help</small></span><span class="arrow">↗</span></a>
+    </section>
+
+    <section class="section two-col" id="location">
+      <div class="section-heading"><div><span class="eyebrow">YOUR POSITION</span><h2>Live location</h2></div><button class="btn btn-outline btn-small" id="refreshLocationBtn">Refresh GPS</button></div>
+      <div class="map-panel"><div id="map" role="application" aria-label="Map showing your current location"></div><div class="location-details"><div><small>LATITUDE</small><b id="latitude">Not available</b></div><div><small>LONGITUDE</small><b id="longitude">Not available</b></div><div><small>ACCURACY</small><b id="accuracy">—</b></div><a id="mapsLink" class="btn btn-light btn-small disabled" target="_blank" rel="noopener">Open in Maps ↗</a></div></div>
+    </section>
+
+    <section class="section" id="contacts">
+      <div class="section-heading"><div><span class="eyebrow">YOUR CIRCLE OF TRUST</span><h2>Emergency contacts</h2><p class="section-sub">Add people you trust. Contact details stay in this browser on this device.</p></div></div>
+      <div class="contact-layout">
+        <form class="contact-form" id="contactForm">
+          <label for="contactName">Contact name</label><input id="contactName" type="text" placeholder="e.g. Family member" maxlength="40" required>
+          <label for="contactPhone">Mobile number</label><input id="contactPhone" type="tel" placeholder="e.g. +91 9876543210" required>
+          <button class="btn btn-primary full" type="submit">＋ Add trusted contact</button>
+          <p class="hint">Use the country code, for example +91 for India.</p>
+        </form>
+        <div class="contact-list-wrap"><div class="list-title"><b>Saved contacts</b><span id="contactCount">0 saved</span></div><div id="contactList" class="contact-list"><div class="empty-state">No contacts added yet. Add someone you trust.</div></div></div>
+      </div>
+    </section>
+
+    <section class="section safety-section" id="safety">
+      <div class="section-heading"><div><span class="eyebrow">HELP AT A GLANCE</span><h2>Safety centre</h2></div></div>
+      <div class="safety-grid">
+        <a class="safety-card emergency" href="tel:112"><span>☎</span><b>Call emergency services</b><small>India emergency number: 112</small><strong>Call 112 ↗</strong></a>
+        <div class="safety-card"><span>✉</span><b>Send an alert</b><small>Prepare an SMS and WhatsApp message with your latest available GPS link.</small><strong>Use the SOS button ↑</strong></div>
+        <div class="safety-card"><span>⌁</span><b>Stay prepared</b><small>Keep location permission enabled and add trusted contacts before you need help.</small><strong>Check settings</strong></div>
+      </div>
+    </section>
+
+    <section class="section" id="history">
+      <div class="section-heading"><div><span class="eyebrow">RECENT ACTIVITY</span><h2>Alert history</h2></div><button class="btn btn-outline btn-small" id="clearHistoryBtn">Clear history</button></div>
+      <div id="historyList" class="history-list"><div class="empty-state">No SOS alerts prepared on this device.</div></div>
+    </section>
+
+    <footer><div class="brand footer-brand"><span class="brand-mark">H</span><span>HERGUARD<small>YOUR SAFETY COMPANION</small></span></div><p>Designed to help you reach trusted people faster.</p><small class="disclaimer">HERGUARD is a support tool, not a replacement for emergency services. In India, call 112 when you need urgent help. Always verify that messages have actually been sent.</small></footer>
+  </main>
+
+  <nav class="bottom-nav"><a href="#home" class="active">⌂<small>Home</small></a><a href="#location">⌖<small>Location</small></a><a href="#contacts">♡<small>Contacts</small></a><a href="#safety">✚<small>Safety</small></a></nav>
+
+  <div class="modal-backdrop" id="sosModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="closeModal" aria-label="Close">×</button>
+      <div class="modal-icon">!</div><span class="eyebrow">EMERGENCY ALERT READY</span><h2 id="modalTitle">Your alert is prepared</h2>
+      <p id="modalMessage">Your latest available location will be included. Choose how to share it.</p>
+      <div class="alert-location" id="alertLocation">Getting your location…</div>
+      <div class="modal-actions"><button class="btn btn-primary full" id="smsAllBtn">Send SMS to saved contacts</button><button class="btn btn-whatsapp full" id="whatsappBtn">Share on WhatsApp</button><a class="btn btn-outline full" href="tel:112">Call emergency services – 112</a></div>
+      <p class="modal-note">Your phone may ask you to confirm or choose an app. HERGUARD cannot silently send WhatsApp messages or guarantee SMS delivery. Check each app to confirm sending.</p>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

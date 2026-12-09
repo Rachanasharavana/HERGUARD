@@ -26,7 +26,7 @@ let policeMarkers = null;
 let policeSearchRunning = false;
 let policeUserMarker = null;
 
-const POLICE_RADIUS_METRES = 10000;
+const POLICE_RADIUS_METRES = 25000;
 
 /* ==========================================
    1. STORAGE AND GENERAL FUNCTIONS
@@ -515,7 +515,7 @@ function distanceBetween(lat1, lon1, lat2, lon2) {
 }
 
 /* ==========================================
-   11. POLICE STATION SEARCH - 10 KM
+   11. POLICE STATION SEARCH - 25 KM
 ========================================== */
 
 async function findNearbyPolice() {
@@ -541,7 +541,7 @@ async function findNearbyPolice() {
     const status = byId("policeStatus");
     const results = byId("policeResults");
 
-    if (status) status.textContent = "Searching mapped police facilities within 10 km...";
+    if (status) status.textContent = "Searching mapped police facilities within 25 km...";
     if (results) {
         results.innerHTML =
             '<div class="empty-state">Searching nearby police stations...</div>';
@@ -553,7 +553,8 @@ async function findNearbyPolice() {
         [out:json][timeout:30];
         (
           nwr["amenity"="police"](around:${POLICE_RADIUS_METRES},${latitude},${longitude});
-          nwr["police"~"^(station|checkpoint|office|outpost)$"](around:${POLICE_RADIUS_METRES},${latitude},${longitude});
+          nwr["police"~"^(station|checkpoint|office|outpost|substation|precinct|patrol)$"](around:${POLICE_RADIUS_METRES},${latitude},${longitude});
+          nwr["building"="police"](around:${POLICE_RADIUS_METRES},${latitude},${longitude});
         );
         out center tags;
     `;
@@ -615,7 +616,7 @@ async function findNearbyPolice() {
             if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
 
             const distance = distanceBetween(latitude, longitude, lat, lon);
-            if (distance > 10) return;
+            if (distance > 25) return;
 
             const tags = item.tags || {};
             const id = `${item.type || "item"}-${item.id}`;
@@ -665,18 +666,18 @@ async function findNearbyPolice() {
 
         if (!stations.length) {
             if (status) {
-                status.textContent = "No mapped police facilities found within 10 km.";
+                status.textContent = "No mapped police facilities found within 25 km.";
             }
             if (results) {
                 results.innerHTML =
-                    '<div class="empty-state">No police facilities were found in the available OpenStreetMap data within 10 km. This does not mean no police station exists nearby.</div>';
+                    '<div class="empty-state">No police facilities were found in the available OpenStreetMap data within 25 km. This does not mean no police station exists nearby.</div>';
             }
             return;
         }
 
         if (status) {
             status.textContent =
-                `${stations.length} mapped police facility/facilities found within 10 km.`;
+                `${stations.length} mapped police facility/facilities found within 25 km.`;
         }
 
         if (results) {
@@ -747,4 +748,4 @@ if (navigator.permissions && navigator.permissions.query) {
         .catch(() => {
             /* Permission query is not supported by every browser. */
         });
-                          }
+}
